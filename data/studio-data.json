@@ -19,7 +19,7 @@
         {
           "id": "P-101",
           "title": "Pose Toga Berdiri",
-          "url": "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&q=80",
+          "url": "./assets/toga-1.jpg",
           "isSelected": true,
           "editType": "color_retouch",
           "editNote": "Cerahkan pencahayaan wajah"
@@ -27,7 +27,7 @@
         {
           "id": "P-102",
           "title": "Pose Duduk Formal",
-          "url": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=600&q=80",
+          "url": "./assets/toga-2.jpg",
           "isSelected": false,
           "editType": "none",
           "editNote": ""
@@ -48,7 +48,7 @@
         {
           "id": "P-201",
           "title": "Siluet Senja",
-          "url": "https://images.unsplash.com/photo-1519741497674-611481863552?w=600&q=80",
+          "url": "./assets/senja-1.jpg",
           "isSelected": true,
           "editType": "background_clean",
           "editNote": "Rapikan bayangan pasir"

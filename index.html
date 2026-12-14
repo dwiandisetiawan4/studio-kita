@@ -3,27 +3,84 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Studio Kita — Manajemen Pesanan &amp; Seleksi Foto</title>
+  <title>Studio Kita — Manajemen Pesanan & Seleksi Foto</title>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
   <header class="topbar">
     <div>
       <h1>Studio Kita</h1>
-      <p class="subtitle">Sistem Pesanan Sesi Foto &amp; Seleksi Editan</p>
+      <p class="subtitle">Sistem Pemesanan Sesi Foto & Seleksi Editan</p>
     </div>
     <button id="reset-btn" type="button" class="btn-secondary">Reset Data Awal</button>
   </header>
 
   <main class="container">
-    <section class="panel">
+    <aside class="panel list-panel">
       <h2>Daftar Pesanan</h2>
-      <div id="order-list" class="order-list"></div>
-    </section>
+
+      <label class="field-label filter-box">
+        Filter Status:
+        <select id="status-filter">
+          <option value="Semua">Semua</option>
+          <option value="Menunggu Seleksi">Menunggu Seleksi</option>
+          <option value="Sedang Diedit">Sedang Diedit</option>
+          <option value="Selesai">Selesai</option>
+        </select>
+      </label>
+
+      <div id="order-list">
+        <p class="empty-state">Memuat data pesanan...</p>
+      </div>
+
+      <form id="add-order-form" class="add-order-form">
+        <h3>Tambah Pesanan Baru</h3>
+        <label class="field-label">
+          Nama Klien
+          <input type="text" id="client-name" required placeholder="Contoh: Andi Wijaya" />
+        </label>
+        <label class="field-label">
+          Paket Foto
+          <input type="text" id="package-name" required placeholder="Contoh: Paket Wisuda Gold" />
+        </label>
+        <label class="field-label">
+          Jenis Sesi
+          <select id="session-type">
+            <option value="studio">Indoor (Studio)</option>
+            <option value="outdoor">Outdoor</option>
+          </select>
+        </label>
+        <div id="indoor-fields">
+          <label class="field-label">
+            Ruang Studio
+            <input type="text" id="studio-room" value="Studio A" />
+          </label>
+        </div>
+        <div id="outdoor-fields" style="display: none;">
+          <label class="field-label">
+            Lokasi Outdoor
+            <input type="text" id="location-name" placeholder="Contoh: Pantai Rio" />
+          </label>
+          <label class="field-label">
+            Biaya Transport (Rp)
+            <input type="number" id="transport-fee" value="0" min="0" />
+          </label>
+        </div>
+        <label class="field-label">
+          Tanggal Sesi
+          <input type="date" id="session-date" required />
+        </label>
+        <label class="field-label">
+          Harga Paket Dasar (Rp)
+          <input type="number" id="base-price" required min="0" value="300000" />
+        </label>
+        <button type="submit" class="btn-primary">Simpan Pesanan</button>
+      </form>
+    </aside>
 
     <section class="panel detail-panel">
       <div id="order-detail">
-        <p class="empty-state">Memuat data pesanan...</p>
+        <p class="empty-state">Memuat detail pesanan...</p>
       </div>
     </section>
   </main>

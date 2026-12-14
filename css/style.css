@@ -151,3 +151,28 @@ body {
     grid-template-columns: 1fr;
   }
 }
+.filter-box {
+  margin: 10px 0 12px;
+}
+
+.add-order-form {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e5e7eb;
+  display: grid;
+  gap: 10px;
+}
+
+.add-order-form h3 {
+  font-size: 1rem;
+}
+
+.btn-primary {
+  padding: 9px 14px;
+  border: none;
+  border-radius: 6px;
+  background: #16a34a;
+  color: #ffffff;
+  font-weight: bold;
+  cursor: pointer;
+}
