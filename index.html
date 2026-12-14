@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Kita — Manajemen Pesanan &amp; Seleksi Foto</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Studio Kita</h1>
+      <p class="subtitle">Sistem Pesanan Sesi Foto &amp; Seleksi Editan</p>
+    </div>
+    <button id="reset-btn" type="button" class="btn-secondary">Reset Data Awal</button>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <h2>Daftar Pesanan</h2>
+      <div id="order-list" class="order-list"></div>
+    </section>
+
+    <section class="panel detail-panel">
+      <div id="order-detail">
+        <p class="empty-state">Memuat data pesanan...</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
