@@ -1,0 +1,59 @@
+{
+  "editOptions": {
+    "none": { "label": "Tanpa Edit (Raw)", "price": 0 },
+    "color_retouch": { "label": "Color & Skin Retouch", "price": 15000 },
+    "background_clean": { "label": "Clean Background + Retouch", "price": 25000 }
+  },
+  "orders": [
+    {
+      "id": "ORD-001",
+      "type": "studio",
+      "clientName": "Rina Kusuma",
+      "packageName": "Paket Wisuda Silver",
+      "sessionDate": "2026-12-18",
+      "basePrice": 250000,
+      "status": "Menunggu Seleksi",
+      "studioRoom": "Studio A",
+      "durationMinutes": 60,
+      "photos": [
+        {
+          "id": "P-101",
+          "title": "Pose Toga Berdiri",
+          "url": "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&q=80",
+          "isSelected": true,
+          "editType": "color_retouch",
+          "editNote": "Cerahkan pencahayaan wajah"
+        },
+        {
+          "id": "P-102",
+          "title": "Pose Duduk Formal",
+          "url": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=600&q=80",
+          "isSelected": false,
+          "editType": "none",
+          "editNote": ""
+        }
+      ]
+    },
+    {
+      "id": "ORD-002",
+      "type": "outdoor",
+      "clientName": "Bima Pratama",
+      "packageName": "Paket Prewedding Outdoor",
+      "sessionDate": "2026-12-20",
+      "basePrice": 750000,
+      "status": "Sedang Diedit",
+      "locationName": "Pantai Rio",
+      "transportFee": 100000,
+      "photos": [
+        {
+          "id": "P-201",
+          "title": "Siluet Senja",
+          "url": "https://images.unsplash.com/photo-1519741497674-611481863552?w=600&q=80",
+          "isSelected": true,
+          "editType": "background_clean",
+          "editNote": "Rapikan bayangan pasir"
+        }
+      ]
+    }
+  ]
+}
