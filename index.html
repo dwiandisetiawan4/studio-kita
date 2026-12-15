@@ -8,12 +8,37 @@
 </head>
 <body>
   <header class="topbar">
-    <div>
-      <h1>Studio <span class="accent-text">Kita</span></h1>
-      <p class="subtitle">Layanan Studio Foto Indoor — Studio Utama</p>
+    <div class="brand-logo-box">
+      <img
+        src="./assets/logo-studio.jpg"
+        alt="Studio Kita — Studio Foto Indoor"
+        class="brand-logo-img"
+        onerror="this.style.display='none'; document.getElementById('brand-fallback-text').classList.remove('hidden');"
+      />
+      <div id="brand-fallback-text" class="hidden">
+        <h1>Studio <span class="accent-text">Kita</span></h1>
+        <p class="subtitle">Layanan Studio Foto Indoor — Studio Utama</p>
+      </div>
     </div>
+
     <div class="topbar-actions">
-      <span id="active-queue-badge" class="badge-pill">Belum Ada Antrian Aktif</span>
+      <div class="queue-menu-wrapper">
+        <button id="toggle-queue-dropdown-btn" type="button" class="badge-pill-btn">
+          <span id="active-queue-summary">Lihat Antrian (0)</span>
+          <span class="dots-icon">⋮</span>
+        </button>
+
+        <div id="queue-dropdown-panel" class="queue-dropdown-panel hidden">
+          <div class="queue-dropdown-header">
+            <span>Daftar Antrian Aktif</span>
+            <span id="queue-dropdown-count" class="meta">0 sesi</span>
+          </div>
+          <div id="active-queue-list-body" class="queue-dropdown-list">
+            <div class="empty-queue-text">Belum ada antrian aktif.</div>
+          </div>
+        </div>
+      </div>
+
       <button id="reset-btn" type="button" class="btn-secondary">Reset Data</button>
     </div>
   </header>
@@ -80,11 +105,4 @@
         <h2 id="welcome-queue-title">Antrian Berhasil Diambil</h2>
         <p id="welcome-queue-subtitle" class="subtitle"></p>
       </div>
-      <div id="queue-summary-preview" class="summary-box"></div>
-      <button id="back-to-queue-btn" type="button" class="btn-secondary">← Ambil Antrian Baru</button>
-    </section>
-  </main>
-
-  <script type="module" src="./js/app.js"></script>
-</body>
-</html>
+      <div id="queue

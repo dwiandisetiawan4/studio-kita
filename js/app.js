@@ -5,14 +5,14 @@ const FALLBACK_PACKAGES = [
   { id: "PKG-04", name: "Paket Wisuda Keluarga (Gold)", room: "Studio Utama", duration: 30, price: 450000, thumb: "./assets/toga-2.jpg" },
   { id: "PKG-05", name: "Paket Grup / Sahabat", room: "Studio Utama", duration: 30, price: 550000, thumb: "./assets/senja-1.jpg" },
   { id: "PKG-06", name: "Add-on: Tambah Durasi 15 Menit", room: "Studio Utama", duration: 15, price: 75000, thumb: "./assets/toga-1.jpg" },
-  { id: "PRT-4R", name: "Cetak 4R", room: "Studio Utama", duration: 0, price: 5000, thumb: "./assets/toga-1.jpg" },
-  { id: "PRT-5R", name: "Cetak 5R", room: "Studio Utama", duration: 0, price: 10000, thumb: "./assets/toga-1.jpg" },
-  { id: "PRT-6R", name: "Cetak 6R", room: "Studio Utama", duration: 0, price: 15000, thumb: "./assets/toga-2.jpg" },
-  { id: "PRT-8R", name: "Cetak 8R", room: "Studio Utama", duration: 0, price: 25000, thumb: "./assets/toga-2.jpg" },
-  { id: "PRT-10R", name: "Cetak 10R", room: "Studio Utama", duration: 0, price: 40000, thumb: "./assets/senja-1.jpg" },
-  { id: "PRT-12R", name: "Cetak 12R", room: "Studio Utama", duration: 0, price: 65000, thumb: "./assets/senja-1.jpg" },
-  { id: "PRT-16R", name: "Cetak 16R", room: "Studio Utama", duration: 0, price: 120000, thumb: "./assets/toga-2.jpg" },
-  { id: "PRT-20R", name: "Cetak 20R", room: "Studio Utama", duration: 0, price: 200000, thumb: "./assets/senja-1.jpg" }
+  { id: "PRT-4R", name: "Cetak 4R", room: "Studio Utama", duration: 0, price: 5000 },
+  { id: "PRT-5R", name: "Cetak 5R", room: "Studio Utama", duration: 0, price: 10000 },
+  { id: "PRT-6R", name: "Cetak 6R", room: "Studio Utama", duration: 0, price: 15000 },
+  { id: "PRT-8R", name: "Cetak 8R", room: "Studio Utama", duration: 0, price: 25000 },
+  { id: "PRT-10R", name: "Cetak 10R", room: "Studio Utama", duration: 0, price: 40000 },
+  { id: "PRT-12R", name: "Cetak 12R", room: "Studio Utama", duration: 0, price: 65000 },
+  { id: "PRT-16R", name: "Cetak 16R", room: "Studio Utama", duration: 0, price: 120000 },
+  { id: "PRT-20R", name: "Cetak 20R", room: "Studio Utama", duration: 0, price: 200000 }
 ];
 
 const STORAGE_KEY = "studio_kita_orders_v1";
@@ -20,7 +20,11 @@ const STORAGE_KEY = "studio_kita_orders_v1";
 const windowQueueEl = document.getElementById("window-queue");
 const windowNextEl = document.getElementById("window-next");
 const nextQueueNumberEl = document.getElementById("next-queue-number");
-const activeQueueBadgeEl = document.getElementById("active-queue-badge");
+const toggleQueueDropdownBtn = document.getElementById("toggle-queue-dropdown-btn");
+const queueDropdownPanelEl = document.getElementById("queue-dropdown-panel");
+const activeQueueSummaryEl = document.getElementById("active-queue-summary");
+const queueDropdownCountEl = document.getElementById("queue-dropdown-count");
+const activeQueueListBodyEl = document.getElementById("active-queue-list-body");
 const openPickerBtn = document.getElementById("open-package-picker-btn");
 const pickerDrawerEl = document.getElementById("package-picker-drawer");
 const saveSelectionBtn = document.getElementById("save-package-selection-btn");
@@ -80,10 +84,64 @@ function generateNextQueueCode() {
   return `A-${String(nextNum).padStart(3, "0")}`;
 }
 
+function renderActiveQueueDropdown() {
+  const activeItems = state.orders.filter((item) => item && item.status !== "Selesai");
+
+  if (activeQueueSummaryEl) {
+    activeQueueSummaryEl.textContent = `Lihat Antrian (${activeItems.length})`;
+  }
+  if (queueDropdownCountEl) {
+    queueDropdownCountEl.textContent = `${activeItems.length} sesi`;
+  }
+  if (!activeQueueListBodyEl) return;
+
+  if (activeItems.length === 0) {
+    activeQueueListBodyEl.innerHTML = `<div class="empty-queue-text">Belum ada antrian aktif.</div>`;
+    return;
+  }
+
+  activeQueueListBodyEl.innerHTML = activeItems
+    .map(
+      (item) => `
+      <div class="queue-dropdown-item">
+        <div>
+          <div><strong>${item.id}</strong> — ${item.clientName || "Klien"}</div>
+          <div class="queue-item-sub">${item.packageName || "Paket Studio"}</div>
+        </div>
+        <span class="queue-status-tag">${item.status || "Menunggu"}</span>
+      </div>
+    `
+    )
+    .join("");
+}
+
 function updateQueuePreview() {
   if (nextQueueNumberEl) {
     nextQueueNumberEl.textContent = generateNextQueueCode();
   }
+  renderActiveQueueDropdown();
+}
+
+toggleQueueDropdownBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  queueDropdownPanelEl?.classList.toggle("hidden");
+});
+
+document.addEventListener("click", (e) => {
+  if (
+    queueDropdownPanelEl &&
+    !queueDropdownPanelEl.classList.contains("hidden") &&
+    !queueDropdownPanelEl.contains(e.target) &&
+    !toggleQueueDropdownBtn?.contains(e.target)
+  ) {
+    queueDropdownPanelEl.classList.add("hidden");
+  }
+});
+
+function isPrintItem(pkg) {
+  const name = String(pkg.name || "").toLowerCase();
+  const id = String(pkg.id || "").toUpperCase();
+  return id.startsWith("PRT-") || name.startsWith("cetak");
 }
 
 function getThumbForPackage(pkg, index) {
@@ -96,10 +154,13 @@ function renderPackageChecklist() {
   if (!packageChecklistEl) return;
   const list = Array.isArray(state.packages) && state.packages.length ? state.packages : FALLBACK_PACKAGES;
 
-  packageChecklistEl.innerHTML = list
+  const photoPackages = list.filter((pkg) => !isPrintItem(pkg));
+  const printItems = list.filter((pkg) => isPrintItem(pkg));
+
+  const photoCardsHtml = photoPackages
     .map((pkg, idx) => {
       const thumb = getThumbForPackage(pkg, idx);
-      const durText = Number(pkg.duration || 0) > 0 ? `${pkg.duration} mnt` : "Cetak";
+      const durText = Number(pkg.duration || 0) > 0 ? `${pkg.duration} mnt` : "Sesi";
       return `
         <label class="catalog-card">
           <img src="${thumb}" alt="${pkg.name}" />
@@ -122,6 +183,38 @@ function renderPackageChecklist() {
       `;
     })
     .join("");
+
+  const printChecksHtml = printItems
+    .map(
+      (pkg) => `
+      <label class="print-check-item">
+        <span class="print-check-left">
+          <input
+            type="checkbox"
+            class="pkg-checkbox"
+            value="${pkg.id}"
+            data-price="${Number(pkg.price || 0)}"
+            data-duration="${Number(pkg.duration || 0)}"
+            data-name="${pkg.name}"
+          />
+          <span>${pkg.name}</span>
+        </span>
+        <strong>Rp ${Number(pkg.price || 0).toLocaleString("id-ID")}</strong>
+      </label>
+    `
+    )
+    .join("");
+
+  packageChecklistEl.innerHTML = `
+    <div>
+      <div class="catalog-section-title">Paket Foto & Durasi</div>
+      <div class="photo-pkg-grid">${photoCardsHtml}</div>
+    </div>
+    <div>
+      <div class="catalog-section-title">Tambahan Cetak (Centang)</div>
+      <div class="print-check-list">${printChecksHtml}</div>
+    </div>
+  `;
 }
 
 function recalculateSelection() {
@@ -217,9 +310,7 @@ queueFormEl?.addEventListener("submit", (e) => {
   state.activeOrder = createdOrder;
   saveOrdersSafe(state.orders);
 
-  if (activeQueueBadgeEl) {
-    activeQueueBadgeEl.textContent = `Antrian Aktif: ${createdOrder.id} (${createdOrder.clientName})`;
-  }
+  renderActiveQueueDropdown();
   document.getElementById("welcome-queue-title").textContent =
     `Nomor Antrian ${createdOrder.id} — ${createdOrder.clientName}`;
   document.getElementById("welcome-queue-subtitle").textContent =
@@ -256,7 +347,7 @@ resetBtn?.addEventListener("click", () => {
   localStorage.removeItem(STORAGE_KEY);
   state.orders = [];
   state.activeOrder = null;
-  if (activeQueueBadgeEl) activeQueueBadgeEl.textContent = "Belum Ada Antrian Aktif";
+  queueDropdownPanelEl?.classList.add("hidden");
   resetFormState();
   showWindow("queue");
 });
