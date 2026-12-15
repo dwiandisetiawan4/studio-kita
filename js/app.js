@@ -1,89 +1,210 @@
-import { StudioService } from "./StudioService.js";
-import { StudioRenderer } from "./StudioRenderer.js";
+const FALLBACK_PACKAGES = [
+  { id: "PKG-01", name: "Paket Pas Foto Studio", room: "Studio Utama", duration: 10, price: 35000, thumb: "./assets/toga-1.jpg" },
+  { id: "PKG-02", name: "Paket Wisuda Personal (Silver)", room: "Studio Utama", duration: 20, price: 250000, thumb: "./assets/toga-1.jpg" },
+  { id: "PKG-03", name: "Paket Couple Studio", room: "Studio Utama", duration: 25, price: 400000, thumb: "./assets/senja-1.jpg" },
+  { id: "PKG-04", name: "Paket Wisuda Keluarga (Gold)", room: "Studio Utama", duration: 30, price: 450000, thumb: "./assets/toga-2.jpg" },
+  { id: "PKG-05", name: "Paket Grup / Sahabat", room: "Studio Utama", duration: 30, price: 550000, thumb: "./assets/senja-1.jpg" },
+  { id: "PKG-06", name: "Add-on: Tambah Durasi 15 Menit", room: "Studio Utama", duration: 15, price: 75000, thumb: "./assets/toga-1.jpg" },
+  { id: "PRT-4R", name: "Cetak 4R", room: "Studio Utama", duration: 0, price: 5000, thumb: "./assets/toga-1.jpg" },
+  { id: "PRT-5R", name: "Cetak 5R", room: "Studio Utama", duration: 0, price: 10000, thumb: "./assets/toga-1.jpg" },
+  { id: "PRT-6R", name: "Cetak 6R", room: "Studio Utama", duration: 0, price: 15000, thumb: "./assets/toga-2.jpg" },
+  { id: "PRT-8R", name: "Cetak 8R", room: "Studio Utama", duration: 0, price: 25000, thumb: "./assets/toga-2.jpg" },
+  { id: "PRT-10R", name: "Cetak 10R", room: "Studio Utama", duration: 0, price: 40000, thumb: "./assets/senja-1.jpg" },
+  { id: "PRT-12R", name: "Cetak 12R", room: "Studio Utama", duration: 0, price: 65000, thumb: "./assets/senja-1.jpg" },
+  { id: "PRT-16R", name: "Cetak 16R", room: "Studio Utama", duration: 0, price: 120000, thumb: "./assets/toga-2.jpg" },
+  { id: "PRT-20R", name: "Cetak 20R", room: "Studio Utama", duration: 0, price: 200000, thumb: "./assets/senja-1.jpg" }
+];
 
-const service = new StudioService("./data/studio-data.json");
-const renderer = new StudioRenderer({
-  orderListEl: document.getElementById("order-list"),
-  orderDetailEl: document.getElementById("order-detail")
-});
+const STORAGE_KEY = "studio_kita_orders_v1";
 
+const windowQueueEl = document.getElementById("window-queue");
+const windowNextEl = document.getElementById("window-next");
+const nextQueueNumberEl = document.getElementById("next-queue-number");
+const activeQueueBadgeEl = document.getElementById("active-queue-badge");
+const openPickerBtn = document.getElementById("open-package-picker-btn");
+const pickerDrawerEl = document.getElementById("package-picker-drawer");
+const saveSelectionBtn = document.getElementById("save-package-selection-btn");
+const selectedSummaryEl = document.getElementById("selected-package-summary");
+const packageChecklistEl = document.getElementById("package-checklist");
+const durationDisplayEl = document.getElementById("duration-display");
+const priceDisplayEl = document.getElementById("price-display");
+const queueFormEl = document.getElementById("queue-form");
 const resetBtn = document.getElementById("reset-btn");
-const statusFilterEl = document.getElementById("status-filter");
-const addOrderForm = document.getElementById("add-order-form");
-const sessionTypeEl = document.getElementById("session-type");
-const indoorFieldsEl = document.getElementById("indoor-fields");
-const outdoorFieldsEl = document.getElementById("outdoor-fields");
+const backToQueueBtn = document.getElementById("back-to-queue-btn");
+
+let serviceInstance = null;
 
 let state = {
   orders: [],
-  activeOrderId: null,
-  statusFilter: "Semua",
-  defaultOrdersRaw: []
+  packages: FALLBACK_PACKAGES,
+  activeOrder: null,
+  selectedDuration: 10,
+  selectedPrice: 0,
+  selectedNames: []
 };
 
-function getFilteredOrders() {
-  if (state.statusFilter === "Semua") return state.orders;
-  return state.orders.filter((o) => o.status === state.statusFilter);
+function saveOrdersSafe(ordersList) {
+  try {
+    if (serviceInstance && typeof serviceInstance.saveOrders === "function") {
+      serviceInstance.saveOrders(ordersList);
+      return;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ordersList));
+  } catch {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ordersList));
+  }
 }
 
-function renderAll() {
-  const visibleOrders = getFilteredOrders();
-  renderer.renderOrderList(visibleOrders, state.activeOrderId);
-
-  const activeOrder =
-    visibleOrders.find((o) => o.id === state.activeOrderId) ||
-    visibleOrders[0] ||
-    null;
-
-  state.activeOrderId = activeOrder ? activeOrder.id : null;
-  renderer.renderOrderDetail(activeOrder, service.editOptions);
+function loadOrdersSafe() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return [];
 }
 
-function syncAndRender() {
-  service.saveOrders(state.orders);
-  renderAll();
+function createOrderSafe(raw) {
+  if (serviceInstance && typeof serviceInstance.createOrderInstance === "function") {
+    try {
+      return serviceInstance.createOrderInstance(raw);
+    } catch {}
+  }
+  return raw;
 }
 
-sessionTypeEl?.addEventListener("change", () => {
-  const isOutdoor = sessionTypeEl.value === "outdoor";
-  if (indoorFieldsEl) indoorFieldsEl.style.display = isOutdoor ? "none" : "block";
-  if (outdoorFieldsEl) outdoorFieldsEl.style.display = isOutdoor ? "block" : "none";
+function generateNextQueueCode() {
+  const nextNum = state.orders.length + 1;
+  return `A-${String(nextNum).padStart(3, "0")}`;
+}
+
+function updateQueuePreview() {
+  if (nextQueueNumberEl) {
+    nextQueueNumberEl.textContent = generateNextQueueCode();
+  }
+}
+
+function getThumbForPackage(pkg, index) {
+  if (pkg.thumb) return pkg.thumb;
+  const defaults = ["./assets/toga-1.jpg", "./assets/toga-2.jpg", "./assets/senja-1.jpg"];
+  return defaults[index % defaults.length];
+}
+
+function renderPackageChecklist() {
+  if (!packageChecklistEl) return;
+  const list = Array.isArray(state.packages) && state.packages.length ? state.packages : FALLBACK_PACKAGES;
+
+  packageChecklistEl.innerHTML = list
+    .map((pkg, idx) => {
+      const thumb = getThumbForPackage(pkg, idx);
+      const durText = Number(pkg.duration || 0) > 0 ? `${pkg.duration} mnt` : "Cetak";
+      return `
+        <label class="catalog-card">
+          <img src="${thumb}" alt="${pkg.name}" />
+          <div class="catalog-card-top">
+            <input
+              type="checkbox"
+              class="pkg-checkbox"
+              value="${pkg.id}"
+              data-price="${Number(pkg.price || 0)}"
+              data-duration="${Number(pkg.duration || 0)}"
+              data-name="${pkg.name}"
+            />
+            <span>${pkg.name}</span>
+          </div>
+          <div class="catalog-card-meta">
+            <span>${durText}</span>
+            <strong>Rp ${Number(pkg.price || 0).toLocaleString("id-ID")}</strong>
+          </div>
+        </label>
+      `;
+    })
+    .join("");
+}
+
+function recalculateSelection() {
+  const checked = [...(packageChecklistEl?.querySelectorAll(".pkg-checkbox:checked") || [])];
+  const totalPrice = checked.reduce((sum, el) => sum + Number(el.dataset.price || 0), 0);
+  const totalDuration = checked.reduce((sum, el) => sum + Number(el.dataset.duration || 0), 0);
+
+  state.selectedPrice = totalPrice;
+  state.selectedDuration = totalDuration > 0 ? totalDuration : 10;
+  state.selectedNames = checked.map((el) => el.dataset.name);
+
+  if (durationDisplayEl) durationDisplayEl.value = `${state.selectedDuration} Menit`;
+  if (priceDisplayEl) priceDisplayEl.value = `Rp ${state.selectedPrice.toLocaleString("id-ID")}`;
+
+  if (selectedSummaryEl) {
+    selectedSummaryEl.textContent =
+      state.selectedNames.length > 0
+        ? `${state.selectedNames.join(" + ")} (${state.selectedNames.length} item)`
+        : "Pilih Paket Foto & Tambahan Cetak (Klik untuk membuka)";
+  }
+}
+
+openPickerBtn?.addEventListener("click", () => {
+  pickerDrawerEl?.classList.toggle("hidden");
 });
 
-statusFilterEl?.addEventListener("change", (e) => {
-  state.statusFilter = e.target.value;
-  renderAll();
+packageChecklistEl?.addEventListener("change", recalculateSelection);
+
+saveSelectionBtn?.addEventListener("click", () => {
+  recalculateSelection();
+  pickerDrawerEl?.classList.add("hidden");
 });
 
-addOrderForm?.addEventListener("submit", (e) => {
+function showWindow(target) {
+  if (target === "next") {
+    windowQueueEl?.classList.add("hidden");
+    windowNextEl?.classList.remove("hidden");
+  } else {
+    windowNextEl?.classList.add("hidden");
+    windowQueueEl?.classList.remove("hidden");
+  }
+}
+
+queueFormEl?.addEventListener("submit", (e) => {
   e.preventDefault();
 
   const clientName = document.getElementById("client-name")?.value.trim();
-  const packageName = document.getElementById("package-name")?.value.trim();
-  const type = sessionTypeEl?.value || "studio";
-  const sessionDate = document.getElementById("session-date")?.value || "";
-  const basePrice = Number(document.getElementById("base-price")?.value || 0);
+  recalculateSelection();
 
-  if (!clientName || !packageName) return;
+  if (!clientName) return;
+  if (state.selectedNames.length === 0) {
+    pickerDrawerEl?.classList.remove("hidden");
+    alert("Klik pilihan paket dan pilih minimal satu paket foto atau cetak terlebih dahulu.");
+    return;
+  }
 
-  const nextNum = state.orders.length + 1;
+  const queueCode = generateNextQueueCode();
+  const packageName = state.selectedNames.join(" + ");
+  const today = new Date().toISOString().slice(0, 10);
+
   const newOrderRaw = {
-    id: `ORD-${String(nextNum).padStart(3, "0")}`,
-    type,
+    id: queueCode,
+    type: "studio",
     clientName,
     packageName,
-    sessionDate,
-    basePrice,
+    sessionDate: today,
+    basePrice: state.selectedPrice,
     status: "Menunggu Seleksi",
-    studioRoom: document.getElementById("studio-room")?.value.trim() || "Studio A",
-    durationMinutes: 60,
-    locationName: document.getElementById("location-name")?.value.trim() || "Lokasi Outdoor",
-    transportFee: Number(document.getElementById("transport-fee")?.value || 0),
+    studioRoom: "Studio Utama",
+    durationMinutes: state.selectedDuration,
     photos: [
       {
-        id: `P-${nextNum}01`,
-        title: "Foto Preview 1",
+        id: `P-${state.orders.length + 1}01`,
+        title: "Pose Studio 1",
         url: "./assets/toga-1.jpg",
+        isSelected: false,
+        editType: "none",
+        editNote: ""
+      },
+      {
+        id: `P-${state.orders.length + 1}02`,
+        title: "Pose Studio 2",
+        url: "./assets/senja-1.jpg",
         isSelected: false,
         editType: "none",
         editNote: ""
@@ -91,87 +212,81 @@ addOrderForm?.addEventListener("submit", (e) => {
     ]
   };
 
-  const createdOrder = service.createOrderInstance(newOrderRaw);
+  const createdOrder = createOrderSafe(newOrderRaw);
   state.orders.push(createdOrder);
-  state.statusFilter = "Semua";
-  if (statusFilterEl) statusFilterEl.value = "Semua";
-  state.activeOrderId = createdOrder.id;
+  state.activeOrder = createdOrder;
+  saveOrdersSafe(state.orders);
 
-  addOrderForm.reset();
-  if (indoorFieldsEl) indoorFieldsEl.style.display = "block";
-  if (outdoorFieldsEl) outdoorFieldsEl.style.display = "none";
-
-  syncAndRender();
-});
-
-document.getElementById("order-list")?.addEventListener("click", (e) => {
-  const card = e.target.closest("[data-order-id]");
-  if (!card) return;
-  state.activeOrderId = card.dataset.orderId;
-  renderAll();
-});
-
-document.getElementById("order-detail")?.addEventListener("change", (e) => {
-  const order = state.orders.find((o) => o.id === state.activeOrderId);
-  if (!order) return;
-
-  if (e.target.id === "order-status-select") {
-    order.status = e.target.value;
-    syncAndRender();
-    return;
+  if (activeQueueBadgeEl) {
+    activeQueueBadgeEl.textContent = `Antrian Aktif: ${createdOrder.id} (${createdOrder.clientName})`;
   }
+  document.getElementById("welcome-queue-title").textContent =
+    `Nomor Antrian ${createdOrder.id} — ${createdOrder.clientName}`;
+  document.getElementById("welcome-queue-subtitle").textContent =
+    `Paket: ${createdOrder.packageName} • Durasi ${createdOrder.durationMinutes} Menit`;
+  document.getElementById("queue-summary-preview").innerHTML = `
+    <div><strong>Ruang Studio:</strong> Studio Utama (Indoor)</div>
+    <div><strong>Estimasi Biaya Paket:</strong> Rp ${Number(createdOrder.basePrice).toLocaleString("id-ID")}</div>
+    <div><strong>Status Saat Ini:</strong> ${createdOrder.status}</div>
+  `;
 
-  const photoCard = e.target.closest("[data-photo-id]");
-  if (!photoCard) return;
-  const photo = order.photos.find((p) => p.id === photoCard.dataset.photoId);
-  if (!photo) return;
+  showWindow("next");
+});
 
-  if (e.target.classList.contains("photo-select")) {
-    photo.isSelected = e.target.checked;
-    syncAndRender();
-  } else if (e.target.classList.contains("photo-edit-type")) {
-    const noteInput = photoCard.querySelector(".photo-edit-note");
-    photo.updateEditRequest(e.target.value, noteInput ? noteInput.value : photo.editNote);
-    syncAndRender();
+function resetFormState() {
+  queueFormEl?.reset();
+  pickerDrawerEl?.classList.add("hidden");
+  state.selectedPrice = 0;
+  state.selectedDuration = 10;
+  state.selectedNames = [];
+  if (durationDisplayEl) durationDisplayEl.value = "10 Menit";
+  if (priceDisplayEl) priceDisplayEl.value = "Rp 0";
+  if (selectedSummaryEl) {
+    selectedSummaryEl.textContent = "Pilih Paket Foto & Tambahan Cetak (Klik untuk membuka)";
   }
+  updateQueuePreview();
+}
+
+backToQueueBtn?.addEventListener("click", () => {
+  resetFormState();
+  showWindow("queue");
 });
 
-document.getElementById("order-detail")?.addEventListener("input", (e) => {
-  if (!e.target.classList.contains("photo-edit-note")) return;
-  const order = state.orders.find((o) => o.id === state.activeOrderId);
-  const photoCard = e.target.closest("[data-photo-id]");
-  if (!order || !photoCard) return;
-  const photo = order.photos.find((p) => p.id === photoCard.dataset.photoId);
-  if (!photo) return;
-
-  const typeSelect = photoCard.querySelector(".photo-edit-type");
-  photo.updateEditRequest(typeSelect ? typeSelect.value : photo.editType, e.target.value);
-  service.saveOrders(state.orders);
-});
-
-resetBtn?.addEventListener("click", async () => {
-  const res = await fetch("./data/studio-data.json");
-  const json = await res.json();
-  state.orders = service.resetToDefault(json.orders || []);
-  state.statusFilter = "Semua";
-  if (statusFilterEl) statusFilterEl.value = "Semua";
-  state.activeOrderId = state.orders[0]?.id || null;
-  renderAll();
+resetBtn?.addEventListener("click", () => {
+  localStorage.removeItem(STORAGE_KEY);
+  state.orders = [];
+  state.activeOrder = null;
+  if (activeQueueBadgeEl) activeQueueBadgeEl.textContent = "Belum Ada Antrian Aktif";
+  resetFormState();
+  showWindow("queue");
 });
 
 async function initApp() {
+  showWindow("queue");
+  renderPackageChecklist();
+
+  try {
+    const mod = await import("./StudioService.js");
+    if (mod?.StudioService) {
+      serviceInstance = new mod.StudioService("./data/studio-data.json");
+    }
+  } catch {
+    serviceInstance = null;
+  }
+
   try {
     const res = await fetch("./data/studio-data.json");
-    const json = await res.json();
-    state.defaultOrdersRaw = json.orders || [];
+    if (res.ok) {
+      const json = await res.json();
+      if (Array.isArray(json.packages) && json.packages.length > 0) {
+        state.packages = json.packages;
+        renderPackageChecklist();
+      }
+    }
+  } catch {}
 
-    state.orders = await service.loadInitialData();
-    state.activeOrderId = state.orders[0]?.id || null;
-    renderAll();
-  } catch (err) {
-    document.getElementById("order-detail").innerHTML =
-      `<p class="empty-state">Gagal memuat data: ${err.message}</p>`;
-  }
+  state.orders = loadOrdersSafe();
+  updateQueuePreview();
 }
 
 initApp();

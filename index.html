@@ -3,85 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Studio Kita — Manajemen Pesanan & Seleksi Foto</title>
+  <title>Studio Kita — Ambil Nomor Antrian</title>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
   <header class="topbar">
     <div>
-      <h1>Studio Kita</h1>
-      <p class="subtitle">Sistem Pemesanan Sesi Foto & Seleksi Editan</p>
+      <h1>Studio <span class="accent-text">Kita</span></h1>
+      <p class="subtitle">Layanan Studio Foto Indoor — Studio Utama</p>
     </div>
-    <button id="reset-btn" type="button" class="btn-secondary">Reset Data Awal</button>
+    <div class="topbar-actions">
+      <span id="active-queue-badge" class="badge-pill">Belum Ada Antrian Aktif</span>
+      <button id="reset-btn" type="button" class="btn-secondary">Reset Data</button>
+    </div>
   </header>
 
-  <main class="container">
-    <aside class="panel list-panel">
-      <h2>Daftar Pesanan</h2>
-
-      <label class="field-label filter-box">
-        Filter Status:
-        <select id="status-filter">
-          <option value="Semua">Semua</option>
-          <option value="Menunggu Seleksi">Menunggu Seleksi</option>
-          <option value="Sedang Diedit">Sedang Diedit</option>
-          <option value="Selesai">Selesai</option>
-        </select>
-      </label>
-
-      <div id="order-list">
-        <p class="empty-state">Memuat data pesanan...</p>
+  <main class="window-container">
+    <!-- WINDOW 1: AMBIL NOMOR ANTRIAN -->
+    <section id="window-queue" class="window-card">
+      <div class="window-header">
+        <span class="step-pill">Window 1 • Registrasi & Antrian</span>
+        <h2>Ambil Nomor <span class="accent-text">Antrian</span> Sesi Foto</h2>
+        <p class="subtitle">Isi nama dan klik pilihan paket indoor untuk mendapatkan nomor antrian sesi di Studio Utama.</p>
       </div>
 
-      <form id="add-order-form" class="add-order-form">
-        <h3>Tambah Pesanan Baru</h3>
+      <div class="queue-ticket-box">
+        <span class="ticket-label">NOMOR ANTRIAN ANDA</span>
+        <div id="next-queue-number" class="ticket-number">A-001</div>
+        <span class="meta">Lokasi: Studio Utama (Indoor)</span>
+      </div>
+
+      <form id="queue-form" class="window-form">
         <label class="field-label">
           Nama Klien
-          <input type="text" id="client-name" required placeholder="Contoh: Andi Wijaya" />
+          <input type="text" id="client-name" required placeholder="Masukkan nama lengkap klien..." />
         </label>
-        <label class="field-label">
-          Paket Foto
-          <input type="text" id="package-name" required placeholder="Contoh: Paket Wisuda Gold" />
-        </label>
-        <label class="field-label">
-          Jenis Sesi
-          <select id="session-type">
-            <option value="studio">Indoor (Studio)</option>
-            <option value="outdoor">Outdoor</option>
-          </select>
-        </label>
-        <div id="indoor-fields">
-          <label class="field-label">
-            Ruang Studio
-            <input type="text" id="studio-room" value="Studio A" />
-          </label>
-        </div>
-        <div id="outdoor-fields" style="display: none;">
-          <label class="field-label">
-            Lokasi Outdoor
-            <input type="text" id="location-name" placeholder="Contoh: Pantai Rio" />
-          </label>
-          <label class="field-label">
-            Biaya Transport (Rp)
-            <input type="number" id="transport-fee" value="0" min="0" />
-          </label>
-        </div>
-        <label class="field-label">
-          Tanggal Sesi
-          <input type="date" id="session-date" required />
-        </label>
-        <label class="field-label">
-          Harga Paket Dasar (Rp)
-          <input type="number" id="base-price" required min="0" value="300000" />
-        </label>
-        <button type="submit" class="btn-primary">Simpan Pesanan</button>
-      </form>
-    </aside>
 
-    <section class="panel detail-panel">
-      <div id="order-detail">
-        <p class="empty-state">Memuat detail pesanan...</p>
+        <div class="field-label">
+          <span>Paket Foto & Tambahan Cetak</span>
+          <button type="button" id="open-package-picker-btn" class="picker-trigger-btn">
+            <span id="selected-package-summary">Pilih Paket Foto & Tambahan Cetak (Klik untuk membuka)</span>
+            <span class="picker-arrow">▼</span>
+          </button>
+
+          <div id="package-picker-drawer" class="package-picker-drawer hidden">
+            <div id="package-checklist" class="package-catalog-grid"></div>
+            <div class="picker-footer">
+              <button type="button" id="save-package-selection-btn" class="btn-primary">
+                Simpan Pilihan Paket
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <label class="field-label">
+            Estimasi Durasi
+            <input type="text" id="duration-display" value="10 Menit" readonly />
+          </label>
+          <label class="field-label">
+            Estimasi Biaya Paket
+            <input type="text" id="price-display" value="Rp 0" readonly />
+          </label>
+        </div>
+
+        <button type="submit" class="btn-primary btn-full">
+          Ambil Nomor Antrian & Masuk Sesi →
+        </button>
+      </form>
+    </section>
+
+    <!-- WINDOW 2: TRANSISI ANTRIAN AKTIF -->
+    <section id="window-next" class="window-card hidden">
+      <div class="window-header">
+        <span class="step-pill">Window 2 • Sesi Aktif</span>
+        <h2 id="welcome-queue-title">Antrian Berhasil Diambil</h2>
+        <p id="welcome-queue-subtitle" class="subtitle"></p>
       </div>
+      <div id="queue-summary-preview" class="summary-box"></div>
+      <button id="back-to-queue-btn" type="button" class="btn-secondary">← Ambil Antrian Baru</button>
     </section>
   </main>
 
