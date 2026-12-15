@@ -15,16 +15,29 @@ const FALLBACK_PACKAGES = [
   { id: "PRT-20R", name: "Cetak 20R", room: "Studio Utama", duration: 0, price: 200000 }
 ];
 
+const EDIT_PRICES = {
+  none: 0,
+  "color-grading": 10000,
+  "retouch-pro": 25000
+};
+
 const STORAGE_KEY = "studio_kita_orders_v1";
 
+// Window Elements
 const windowQueueEl = document.getElementById("window-queue");
-const windowNextEl = document.getElementById("window-next");
+const windowSessionEl = document.getElementById("window-session");
+const windowCheckoutEl = document.getElementById("window-checkout");
+
+// Header & Queue Dropdown
 const nextQueueNumberEl = document.getElementById("next-queue-number");
 const toggleQueueDropdownBtn = document.getElementById("toggle-queue-dropdown-btn");
 const queueDropdownPanelEl = document.getElementById("queue-dropdown-panel");
 const activeQueueSummaryEl = document.getElementById("active-queue-summary");
 const queueDropdownCountEl = document.getElementById("queue-dropdown-count");
 const activeQueueListBodyEl = document.getElementById("active-queue-list-body");
+const resetBtn = document.getElementById("reset-btn");
+
+// Window 1 Elements
 const openPickerBtn = document.getElementById("open-package-picker-btn");
 const pickerDrawerEl = document.getElementById("package-picker-drawer");
 const saveSelectionBtn = document.getElementById("save-package-selection-btn");
@@ -33,10 +46,29 @@ const packageChecklistEl = document.getElementById("package-checklist");
 const durationDisplayEl = document.getElementById("duration-display");
 const priceDisplayEl = document.getElementById("price-display");
 const queueFormEl = document.getElementById("queue-form");
-const resetBtn = document.getElementById("reset-btn");
+
+// Window 2 Elements
+const sessionTitleEl = document.getElementById("session-title");
+const sessionSubtitleEl = document.getElementById("session-subtitle");
+const sessionInfoBarEl = document.getElementById("session-info-bar");
+const sessionTimerDisplayEl = document.getElementById("session-timer-display");
+const toggleTimerBtn = document.getElementById("toggle-timer-btn");
+const resetTimerBtn = document.getElementById("reset-timer-btn");
+const uploadSessionPhotosInput = document.getElementById("upload-session-photos");
+const sessionPhotoGridEl = document.getElementById("session-photo-grid");
+const selectedPhotoCountEl = document.getElementById("selected-photo-count");
+const editCostDisplayEl = document.getElementById("edit-cost-display");
 const backToQueueBtn = document.getElementById("back-to-queue-btn");
+const proceedToWindow3Btn = document.getElementById("proceed-to-window3-btn");
+
+// Window 3 Elements
+const checkoutTitleEl = document.getElementById("checkout-title");
+const checkoutSummaryBoxEl = document.getElementById("checkout-summary-box");
+const backToSessionBtn = document.getElementById("back-to-session-btn");
+const finishAllBtn = document.getElementById("finish-all-btn");
 
 let serviceInstance = null;
+let timerInterval = null;
 
 let state = {
   orders: [],
@@ -44,7 +76,9 @@ let state = {
   activeOrder: null,
   selectedDuration: 10,
   selectedPrice: 0,
-  selectedNames: []
+  selectedNames: [],
+  remainingSeconds: 600,
+  timerRunning: false
 };
 
 function saveOrdersSafe(ordersList) {
@@ -79,6 +113,20 @@ function createOrderSafe(raw) {
   return raw;
 }
 
+function showWindow(target) {
+  windowQueueEl?.classList.add("hidden");
+  windowSessionEl?.classList.add("hidden");
+  windowCheckoutEl?.classList.add("hidden");
+
+  if (target === "session") {
+    windowSessionEl?.classList.remove("hidden");
+  } else if (target === "checkout") {
+    windowCheckoutEl?.classList.remove("hidden");
+  } else {
+    windowQueueEl?.classList.remove("hidden");
+  }
+}
+
 function generateNextQueueCode() {
   const nextNum = state.orders.length + 1;
   return `A-${String(nextNum).padStart(3, "0")}`;
@@ -103,7 +151,7 @@ function renderActiveQueueDropdown() {
   activeQueueListBodyEl.innerHTML = activeItems
     .map(
       (item) => `
-      <div class="queue-dropdown-item">
+      <div class="queue-dropdown-item" data-order-id="${item.id}" title="Klik untuk buka sesi ini">
         <div>
           <div><strong>${item.id}</strong> — ${item.clientName || "Klien"}</div>
           <div class="queue-item-sub">${item.packageName || "Paket Studio"}</div>
@@ -114,6 +162,17 @@ function renderActiveQueueDropdown() {
     )
     .join("");
 }
+
+activeQueueListBodyEl?.addEventListener("click", (e) => {
+  const row = e.target.closest(".queue-dropdown-item");
+  if (!row) return;
+  const orderId = row.dataset.orderId;
+  const found = state.orders.find((o) => o.id === orderId);
+  if (found) {
+    queueDropdownPanelEl?.classList.add("hidden");
+    openSessionWindow(found);
+  }
+});
 
 function updateQueuePreview() {
   if (nextQueueNumberEl) {
@@ -248,16 +307,6 @@ saveSelectionBtn?.addEventListener("click", () => {
   pickerDrawerEl?.classList.add("hidden");
 });
 
-function showWindow(target) {
-  if (target === "next") {
-    windowQueueEl?.classList.add("hidden");
-    windowNextEl?.classList.remove("hidden");
-  } else {
-    windowNextEl?.classList.add("hidden");
-    windowQueueEl?.classList.remove("hidden");
-  }
-}
-
 queueFormEl?.addEventListener("submit", (e) => {
   e.preventDefault();
 
@@ -282,7 +331,7 @@ queueFormEl?.addEventListener("submit", (e) => {
     packageName,
     sessionDate: today,
     basePrice: state.selectedPrice,
-    status: "Menunggu Seleksi",
+    status: "Sedang Sesi & Seleksi",
     studioRoom: "Studio Utama",
     durationMinutes: state.selectedDuration,
     photos: [
@@ -297,6 +346,14 @@ queueFormEl?.addEventListener("submit", (e) => {
       {
         id: `P-${state.orders.length + 1}02`,
         title: "Pose Studio 2",
+        url: "./assets/toga-2.jpg",
+        isSelected: false,
+        editType: "none",
+        editNote: ""
+      },
+      {
+        id: `P-${state.orders.length + 1}03`,
+        title: "Pose Studio 3",
         url: "./assets/senja-1.jpg",
         isSelected: false,
         editType: "none",
@@ -307,24 +364,258 @@ queueFormEl?.addEventListener("submit", (e) => {
 
   const createdOrder = createOrderSafe(newOrderRaw);
   state.orders.push(createdOrder);
-  state.activeOrder = createdOrder;
   saveOrdersSafe(state.orders);
-
   renderActiveQueueDropdown();
-  document.getElementById("welcome-queue-title").textContent =
-    `Nomor Antrian ${createdOrder.id} — ${createdOrder.clientName}`;
-  document.getElementById("welcome-queue-subtitle").textContent =
-    `Paket: ${createdOrder.packageName} • Durasi ${createdOrder.durationMinutes} Menit`;
-  document.getElementById("queue-summary-preview").innerHTML = `
-    <div><strong>Ruang Studio:</strong> Studio Utama (Indoor)</div>
-    <div><strong>Estimasi Biaya Paket:</strong> Rp ${Number(createdOrder.basePrice).toLocaleString("id-ID")}</div>
-    <div><strong>Status Saat Ini:</strong> ${createdOrder.status}</div>
-  `;
 
-  showWindow("next");
+  openSessionWindow(createdOrder);
+});
+
+// ================= WINDOW 2 LOGIC =================
+
+function formatSeconds(sec) {
+  const mins = Math.floor(sec / 60);
+  const rem = sec % 60;
+  return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  state.timerRunning = false;
+  if (toggleTimerBtn) toggleTimerBtn.textContent = "Mulai Timer";
+}
+
+function updateTimerUI() {
+  if (sessionTimerDisplayEl) {
+    sessionTimerDisplayEl.textContent = formatSeconds(state.remainingSeconds);
+  }
+}
+
+toggleTimerBtn?.addEventListener("click", () => {
+  if (state.timerRunning) {
+    stopTimer();
+    return;
+  }
+
+  state.timerRunning = true;
+  toggleTimerBtn.textContent = "Jeda Timer";
+  timerInterval = setInterval(() => {
+    if (state.remainingSeconds > 0) {
+      state.remainingSeconds -= 1;
+      updateTimerUI();
+    } else {
+      stopTimer();
+      alert("Waktu sesi pemotretan di Studio Utama telah habis!");
+    }
+  }, 1000);
+});
+
+resetTimerBtn?.addEventListener("click", () => {
+  stopTimer();
+  const dur = Number(state.activeOrder?.durationMinutes || 10);
+  state.remainingSeconds = dur * 60;
+  updateTimerUI();
+});
+
+function calculateEditCost(order) {
+  if (!order || !Array.isArray(order.photos)) return 0;
+  return order.photos.reduce((sum, photo) => {
+    if (!photo.isSelected) return sum;
+    return sum + (EDIT_PRICES[photo.editType] || 0);
+  }, 0);
+}
+
+function updateSessionCounters() {
+  const order = state.activeOrder;
+  if (!order) return;
+  const selectedPhotos = (order.photos || []).filter((p) => p.isSelected);
+  const editCost = calculateEditCost(order);
+
+  if (selectedPhotoCountEl) selectedPhotoCountEl.textContent = String(selectedPhotos.length);
+  if (editCostDisplayEl) editCostDisplayEl.textContent = `Rp ${editCost.toLocaleString("id-ID")}`;
+}
+
+function renderSessionPhotos() {
+  const order = state.activeOrder;
+  if (!order || !sessionPhotoGridEl) return;
+
+  const photos = Array.isArray(order.photos) ? order.photos : [];
+  sessionPhotoGridEl.innerHTML = photos
+    .map(
+      (photo, idx) => `
+      <div class="photo-select-card ${photo.isSelected ? "selected" : ""}" data-photo-index="${idx}">
+        <div class="photo-thumb-wrap">
+          <img src="${photo.url}" alt="${photo.title}" />
+          <label class="photo-check-badge">
+            <input type="checkbox" class="photo-pick-checkbox" data-index="${idx}" ${photo.isSelected ? "checked" : ""} />
+            <span>${photo.isSelected ? "Dipilih ✓" : "Pilih Foto"}</span>
+          </label>
+        </div>
+
+        <div class="photo-card-body">
+          <div class="photo-card-title">${photo.title}</div>
+
+          <select class="photo-edit-select" data-index="${idx}">
+            <option value="none" ${photo.editType === "none" ? "selected" : ""}>Tanpa Edit (Rp 0)</option>
+            <option value="color-grading" ${photo.editType === "color-grading" ? "selected" : ""}>Color Grading (+Rp 10.000)</option>
+            <option value="retouch-pro" ${photo.editType === "retouch-pro" ? "selected" : ""}>Retouch Kulit & Blemish (+Rp 25.000)</option>
+          </select>
+
+          <input
+            type="text"
+            class="photo-edit-note"
+            data-index="${idx}"
+            value="${photo.editNote || ""}"
+            placeholder="Catatan edit (opsional)..."
+          />
+        </div>
+      </div>
+    `
+    )
+    .join("");
+
+  updateSessionCounters();
+}
+
+sessionPhotoGridEl?.addEventListener("change", (e) => {
+  const order = state.activeOrder;
+  if (!order) return;
+
+  if (e.target.classList.contains("photo-pick-checkbox")) {
+    const idx = Number(e.target.dataset.index);
+    if (order.photos[idx]) {
+      order.photos[idx].isSelected = e.target.checked;
+      saveOrdersSafe(state.orders);
+      renderSessionPhotos();
+    }
+  } else if (e.target.classList.contains("photo-edit-select")) {
+    const idx = Number(e.target.dataset.index);
+    if (order.photos[idx]) {
+      order.photos[idx].editType = e.target.value;
+      if (e.target.value !== "none") {
+        order.photos[idx].isSelected = true;
+      }
+      saveOrdersSafe(state.orders);
+      renderSessionPhotos();
+    }
+  }
+});
+
+sessionPhotoGridEl?.addEventListener("input", (e) => {
+  const order = state.activeOrder;
+  if (!order) return;
+
+  if (e.target.classList.contains("photo-edit-note")) {
+    const idx = Number(e.target.dataset.index);
+    if (order.photos[idx]) {
+      order.photos[idx].editNote = e.target.value;
+      saveOrdersSafe(state.orders);
+    }
+  }
+});
+
+uploadSessionPhotosInput?.addEventListener("change", (e) => {
+  const order = state.activeOrder;
+  const files = [...(e.target.files || [])];
+  if (!order || files.length === 0) return;
+
+  files.forEach((file, i) => {
+    const objectUrl = URL.createObjectURL(file);
+    order.photos.push({
+      id: `P-${Date.now()}-${i}`,
+      title: file.name.replace(/\.[^/.]+$/, ""),
+      url: objectUrl,
+      isSelected: true,
+      editType: "none",
+      editNote: ""
+    });
+  });
+
+  saveOrdersSafe(state.orders);
+  renderSessionPhotos();
+  uploadSessionPhotosInput.value = "";
+});
+
+function openSessionWindow(order) {
+  stopTimer();
+  state.activeOrder = order;
+  const dur = Number(order.durationMinutes || 10);
+  state.remainingSeconds = dur * 60;
+  updateTimerUI();
+
+  if (sessionTitleEl) {
+    sessionTitleEl.textContent = `Nomor Antrian ${order.id} — ${order.clientName}`;
+  }
+  if (sessionSubtitleEl) {
+    sessionSubtitleEl.textContent = `Paket: ${order.packageName} • Lokasi: Studio Utama (Indoor)`;
+  }
+  if (sessionInfoBarEl) {
+    sessionInfoBarEl.innerHTML = `
+      <div><strong>Durasi Sesi:</strong> ${dur} Menit</div>
+      <div><strong>Biaya Paket & Cetak Awal:</strong> Rp ${Number(order.basePrice || 0).toLocaleString("id-ID")}</div>
+    `;
+  }
+
+  renderSessionPhotos();
+  showWindow("session");
+}
+
+proceedToWindow3Btn?.addEventListener("click", () => {
+  const order = state.activeOrder;
+  if (!order) return;
+
+  const selectedPhotos = (order.photos || []).filter((p) => p.isSelected);
+  if (selectedPhotos.length === 0) {
+    alert("Pilih minimal 1 foto klien terlebih dahulu sebelum lanjut ke pembayaran.");
+    return;
+  }
+
+  stopTimer();
+  order.status = "Menunggu Pembayaran";
+  saveOrdersSafe(state.orders);
+  renderActiveQueueDropdown();
+
+  const editCost = calculateEditCost(order);
+  const grandTotal = Number(order.basePrice || 0) + editCost;
+
+  if (checkoutTitleEl) {
+    checkoutTitleEl.textContent = `Checkout ${order.id} — ${order.clientName}`;
+  }
+  if (checkoutSummaryBoxEl) {
+    checkoutSummaryBoxEl.innerHTML = `
+      <div><strong>Paket & Tambahan Cetak:</strong> ${order.packageName}</div>
+      <div><strong>Jumlah Foto Dipilih:</strong> ${selectedPhotos.length} foto</div>
+      <div><strong>Biaya Paket & Cetak:</strong> Rp ${Number(order.basePrice || 0).toLocaleString("id-ID")}</div>
+      <div><strong>Biaya Edit Tambahan:</strong> Rp ${editCost.toLocaleString("id-ID")}</div>
+      <div><strong>Total Akhir Tagihan:</strong> <span class="accent-text">Rp ${grandTotal.toLocaleString("id-ID")}</span></div>
+    `;
+  }
+
+  showWindow("checkout");
+});
+
+backToSessionBtn?.addEventListener("click", () => {
+  if (state.activeOrder) {
+    state.activeOrder.status = "Sedang Sesi & Seleksi";
+    saveOrdersSafe(state.orders);
+    renderActiveQueueDropdown();
+    showWindow("session");
+  }
+});
+
+finishAllBtn?.addEventListener("click", () => {
+  if (state.activeOrder) {
+    state.activeOrder.status = "Selesai";
+    saveOrdersSafe(state.orders);
+  }
+  resetFormState();
+  showWindow("queue");
 });
 
 function resetFormState() {
+  stopTimer();
   queueFormEl?.reset();
   pickerDrawerEl?.classList.add("hidden");
   state.selectedPrice = 0;

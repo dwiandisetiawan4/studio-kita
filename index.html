@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Studio Kita — Ambil Nomor Antrian</title>
+  <title>Studio Kita — Sistem Antrian & Sesi Foto</title>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
@@ -98,15 +98,69 @@
       </form>
     </section>
 
-    <!-- WINDOW 2: TRANSISI ANTRIAN AKTIF -->
-    <section id="window-next" class="window-card hidden">
-      <div class="window-header">
-        <span class="step-pill">Window 2 • Sesi Aktif</span>
-        <h2 id="welcome-queue-title">Antrian Berhasil Diambil</h2>
-        <p id="welcome-queue-subtitle" class="subtitle"></p>
+    <!-- WINDOW 2: SESI PEMOTRETAN & SELEKSI FOTO -->
+    <section id="window-session" class="window-card hidden">
+      <div class="window-header-flex">
+        <div>
+          <span class="step-pill">Window 2 • Sesi Pemotretan & Seleksi Foto</span>
+          <h2 id="session-title">Nomor Antrian A-001 — Klien</h2>
+          <p id="session-subtitle" class="subtitle"></p>
+        </div>
+
+        <div class="timer-box">
+          <span class="timer-label">SISA WAKTU SESI</span>
+          <div id="session-timer-display" class="timer-value">10:00</div>
+          <div class="timer-controls">
+            <button type="button" id="toggle-timer-btn" class="btn-mini">Mulai Timer</button>
+            <button type="button" id="reset-timer-btn" class="btn-mini-outline">Reset</button>
+          </div>
+        </div>
       </div>
-      <div id="queue-summary-preview" class="summary-box"></div>
-      <button id="back-to-queue-btn" type="button" class="btn-secondary">← Ambil Antrian Baru</button>
+
+      <div id="session-info-bar" class="summary-box"></div>
+
+      <!-- UPLOAD / TAMBAH FOTO HASIL JEPRETAN -->
+      <div class="upload-bar">
+        <div>
+          <div class="upload-title">Galeri Hasil Jepretan Studio Utama</div>
+          <div class="meta">Pilih foto favorit klien dan tentukan opsi editing per foto.</div>
+        </div>
+        <label class="btn-secondary upload-btn-label">
+          + Upload Foto Hasil
+          <input type="file" id="upload-session-photos" accept="image/*" multiple class="hidden" />
+        </label>
+      </div>
+
+      <!-- GRID FOTO UNTUK DISELEKSI -->
+      <div id="session-photo-grid" class="session-photo-grid"></div>
+
+      <div class="session-footer-bar">
+        <div class="selection-counter">
+          Foto Dipilih: <strong id="selected-photo-count" class="accent-text">0</strong> foto •
+          Biaya Edit Tambahan: <strong id="edit-cost-display" class="accent-text">Rp 0</strong>
+        </div>
+
+        <div class="session-nav-buttons">
+          <button id="back-to-queue-btn" type="button" class="btn-secondary">← Antrian Baru</button>
+          <button id="proceed-to-window3-btn" type="button" class="btn-primary">
+            Selesai Seleksi & Lanjut Pembayaran →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- WINDOW 3: PREVIEW TRANSISI KE PEMBAYARAN -->
+    <section id="window-checkout" class="window-card hidden">
+      <div class="window-header">
+        <span class="step-pill">Window 3 • Ringkasan & Pembayaran</span>
+        <h2 id="checkout-title">Ringkasan Pesanan</h2>
+        <p class="subtitle">Siap dilanjutkan ke proses cetak dan pembayaran kasir.</p>
+      </div>
+      <div id="checkout-summary-box" class="summary-box"></div>
+      <div class="session-nav-buttons">
+        <button id="back-to-session-btn" type="button" class="btn-secondary">← Kembali ke Seleksi Foto</button>
+        <button id="finish-all-btn" type="button" class="btn-primary">Tandai Selesai & Antrian Berikutnya ✓</button>
+      </div>
     </section>
   </main>
 
